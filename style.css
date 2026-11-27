@@ -34,14 +34,16 @@ button { -webkit-tap-highlight-color: transparent; }
 .dropzone .icon { display: block; margin-bottom: 6px; font-size: 22px; }
 .dropzone .hint { display: block; margin-top: 4px; color: var(--ink-sub); font-size: 11px; font-weight: 400; }
 .thumb-list { display: flex; flex-direction: column; gap: 8px; }
-.thumb-row { display: flex; align-items: center; gap: 7px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: #fafbfa; transition: opacity .15s, box-shadow .15s; }
+.thumb-row { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: #fafbfa; transition: opacity .15s, box-shadow .15s; }
+.thumb-top { display: flex; align-items: center; gap: 7px; }
+.thumb-label { flex: 1; min-width: 0; color: var(--ink-sub); font-size: 12px; }
 .thumb-row.is-dragging { opacity: .45; }
 .thumb-row.is-over { box-shadow: 0 -3px 0 var(--blue-mid); }
 .drag-handle { padding: 0 2px; color: #aeb9b3; font-size: 15px; cursor: grab; user-select: none; }
 .num { width: 22px; height: 22px; flex: 0 0 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; }
 .thumb-img { width: 44px; height: 32px; flex: 0 0 44px; border-radius: 4px; background: #cfd8d2 center / cover no-repeat; }
-.memo { min-width: 0; flex: 1; padding: 4px 2px; border: 0; border-radius: 4px; outline: none; color: var(--ink-sub); background: transparent; font-size: 12px; }
-.memo:focus { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.memo { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; outline: none; color: var(--ink); background: #fff; font-size: 12px; line-height: 1.45; resize: vertical; }
+.memo:focus { border-color: var(--blue-mid); box-shadow: 0 0 0 2px rgba(14,155,196,.12); }
 .move-buttons { display: flex; gap: 2px; }
 .move-btn, .del { min-width: 28px; min-height: 28px; padding: 3px; border: 0; background: transparent; cursor: pointer; }
 .move-btn { color: var(--blue-deep); font-size: 16px; }
@@ -81,12 +83,13 @@ button { -webkit-tap-highlight-color: transparent; }
 .memo-text { min-width: 0; }
 .memo-row { display: block; min-height: 1.35em; }
 .sheet-grid { min-height: 0; flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 1.2%; margin-top: 1%; }
-.photo-card { position: relative; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #eef1ef; }
+.photo-card { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #eef1ef; }
 .photo-card.empty { border-style: dashed; background: #f7f8f7; }
+.photo-frame { position: relative; flex: 1; min-height: 0; }
 .photo-card .photo-image { width: 100%; height: 100%; display: block; object-fit: cover; }
 .empty-mark { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; color: #c3cac5; font-size: 20px; }
 .badge { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.25); color: #fff; font-size: 11px; font-weight: 700; }
-.photo-caption { position: absolute; right: 0; bottom: 0; left: 0; overflow: hidden; padding: 5px 6px 4px; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.72)); font-size: clamp(7px, 1.1vw, 10px); text-overflow: ellipsis; white-space: nowrap; }
+.photo-comment { flex: 0 0 auto; height: calc(2 * 1.35em + 6px); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; padding: 3px 6px; border-top: 1px solid var(--line); color: var(--ink); background: #fff; font-size: clamp(7px, 1.1vw, 10px); line-height: 1.35; word-break: break-all; }
 .page-downloads { width: 100%; max-width: 900px; display: flex; flex-wrap: wrap; gap: 6px; }
 .page-download { padding: 6px 10px; border: 1px solid var(--line); border-radius: 5px; color: var(--blue-deep); background: #fff; font-size: 11px; cursor: pointer; }
 .page-download:disabled { opacity: .45; cursor: not-allowed; }

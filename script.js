@@ -2,6 +2,8 @@
   'use strict';
 
   const PAGE_SIZE = 6;
+  const COMMENT_MAX = 100;
+  const COMMENT_LINES = 2;
   const CANVAS_WIDTH = 3508;
   const CANVAS_HEIGHT = 2480;
   const SHEET_WIDTH_MM = 297;
@@ -159,12 +161,13 @@
     state.photos.forEach((photo, index) => {
       const row = document.createElement('div');
       row.className = 'thumb-row'; row.draggable = true; row.dataset.id = photo.id;
-      row.innerHTML = `<span class="drag-handle" title="ドラッグで並べ替え" aria-hidden="true">⠿</span>
+      row.innerHTML = `<div class="thumb-top"><span class="drag-handle" title="ドラッグで並べ替え" aria-hidden="true">⠿</span>
         <span class="num">${index + 1}</span>
         <span class="thumb-img" role="img" aria-label="写真${index + 1}"></span>
-        <input class="memo" type="text" maxlength="80" placeholder="一言メモ（任意）" value="${esc(photo.memo)}" aria-label="写真${index + 1}のメモ">
+        <span class="thumb-label">写真${index + 1}</span>
         <span class="move-buttons"><button class="move-btn up" type="button" title="上へ" aria-label="写真${index + 1}を上へ">↑</button><button class="move-btn down" type="button" title="下へ" aria-label="写真${index + 1}を下へ">↓</button></span>
-        <button class="del" type="button" title="削除" aria-label="写真${index + 1}を削除">✕</button>`;
+        <button class="del" type="button" title="削除" aria-label="写真${index + 1}を削除">✕</button></div>
+        <textarea class="memo" rows="2" maxlength="${COMMENT_MAX}" placeholder="この写真へのコメント（任意）" aria-label="写真${index + 1}のコメント">${esc(photo.memo)}</textarea>`;
       row.querySelector('.thumb-img').style.backgroundImage = `url("${photo.url}")`;
       row.querySelector('.memo').addEventListener('input', (event) => { photo.memo = event.target.value; renderPreview(); });
       row.querySelector('.up').disabled = index === 0;
@@ -172,6 +175,8 @@
       row.querySelector('.up').addEventListener('click', () => movePhoto(index, -1));
       row.querySelector('.down').addEventListener('click', () => movePhoto(index, 1));
       row.querySelector('.del').addEventListener('click', () => removePhoto(photo.id));
+      row.querySelector('.memo').addEventListener('mousedown', () => { row.draggable = false; });
+      row.querySelector('.memo').addEventListener('blur', () => { row.draggable = true; });
       row.addEventListener('dragstart', (event) => { state.draggedId = photo.id; row.classList.add('is-dragging'); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', photo.id); });
       row.addEventListener('dragend', () => { state.draggedId = null; row.classList.remove('is-dragging'); row.classList.remove('is-over'); });
       row.addEventListener('dragover', (event) => { event.preventDefault(); if (state.draggedId !== photo.id) row.classList.add('is-over'); });
@@ -220,11 +225,13 @@
     const lines = memoLayout(memoContext());
     els.sheet.innerHTML = `<div class="sheet-header"><div class="title-row"><h3 class="sheet-title">${esc(state.siteName) || '（未入力）'}</h3><span class="date">作成日：${date}</span></div><div class="sheet-meta"><div class="meta-row"><div><b>住所</b>${esc(state.address) || '（未入力）'}</div><div><b>希望曜日</b>${esc(state.weekday) || '指定なし'}</div></div><div class="memo-line"><span class="memo-text">${memoMarkup(lines)}</span></div></div></div><div class="sheet-grid"></div>`;
     const grid = els.sheet.querySelector('.sheet-grid');
+    const withComments = photos.some((photo) => photo.memo.trim());
+    grid.classList.toggle('has-comments', withComments);
     for (let slot = 0; slot < PAGE_SIZE; slot += 1) {
       const photo = photos[slot];
       const card = document.createElement('div'); card.className = `photo-card${photo ? '' : ' empty'}`;
       if (photo) {
-        card.innerHTML = `<span class="badge">${state.currentPage * PAGE_SIZE + slot + 1}</span><img class="photo-image" alt="写真${state.currentPage * PAGE_SIZE + slot + 1}">${photo.memo ? `<div class="photo-caption">${esc(photo.memo)}</div>` : ''}`;
+        card.innerHTML = `<div class="photo-frame"><span class="badge">${state.currentPage * PAGE_SIZE + slot + 1}</span><img class="photo-image" alt="写真${state.currentPage * PAGE_SIZE + slot + 1}"></div>${withComments ? `<div class="photo-comment">${esc(photo.memo.trim())}</div>` : ''}`;
         card.querySelector('img').src = photo.url;
       } else card.innerHTML = '<span class="empty-mark">＋</span>';
       grid.appendChild(card);
@@ -278,14 +285,23 @@
     const memoLines = memoLayout(ctx); const memoY = rowDividerY + 4.8 * scale;
     memoLines.forEach((line, index) => ctx.fillText(line, left, memoY + index * MEMO_LINE_HEIGHT_MM * scale));
     const gridX = left; const baseGridY = top + 23 * scale; const gridY = Math.max(baseGridY, memoY + (memoLines.length - 1) * MEMO_LINE_HEIGHT_MM * scale + 3.8 * scale); const gridW = right - left; const gridBottom = top + 199.4 * scale; const gridH = Math.max(50 * scale, gridBottom - gridY); const gap = 3 * scale; const cardW = (gridW - gap * 2) / 3; const cardH = (gridH - gap) / 2;
+    const withComments = photos.some((photo) => photo.memo.trim());
+    const commentFont = 3.3 * scale; const commentLineH = 4.4 * scale;
+    const commentH = withComments ? commentLineH * COMMENT_LINES + 2.6 * scale : 0;
     for (let slot = 0; slot < PAGE_SIZE; slot += 1) {
       const x = gridX + (slot % 3) * (cardW + gap); const y = gridY + Math.floor(slot / 3) * (cardH + gap); const photo = photos[slot];
       ctx.fillStyle = photo ? '#eef1ef' : '#f7f8f7'; ctx.fillRect(x, y, cardW, cardH); ctx.strokeStyle = '#dde3df'; ctx.lineWidth = .35 * scale; ctx.strokeRect(x, y, cardW, cardH);
-      if (photo && photo.image) drawCover(ctx, photo.image, x, y, cardW, cardH);
+      const photoH = photo ? cardH - commentH : cardH;
+      if (photo && photo.image) drawCover(ctx, photo.image, x, y, cardW, photoH);
+      if (photo && commentH) {
+        ctx.fillStyle = '#fff'; ctx.fillRect(x, y + photoH, cardW, commentH);
+        ctx.strokeStyle = '#dde3df'; ctx.lineWidth = .35 * scale; ctx.beginPath(); ctx.moveTo(x, y + photoH); ctx.lineTo(x + cardW, y + photoH); ctx.stroke(); ctx.strokeRect(x, y, cardW, cardH);
+        ctx.fillStyle = '#26302b'; ctx.font = `${commentFont}px "Hiragino Sans", "Yu Gothic", sans-serif`;
+        wrapText(ctx, photo.memo.trim(), cardW - 4 * scale, COMMENT_LINES).forEach((line, i) => ctx.fillText(line, x + 2 * scale, y + photoH + 1.2 * scale + commentFont + i * commentLineH));
+      }
       if (!photo) { ctx.fillStyle = '#c3cac5'; ctx.font = `${8 * scale}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('+', x + cardW / 2, y + cardH / 2); ctx.textAlign = 'left'; }
       if (photo) {
         const badge = 7.3 * scale; ctx.fillStyle = '#e0672c'; ctx.beginPath(); ctx.arc(x + 8.5 * scale, y + 8.5 * scale, badge / 2, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `700 ${3.7 * scale}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(String(page * PAGE_SIZE + slot + 1), x + 8.5 * scale, y + 9.8 * scale); ctx.textAlign = 'left';
-        if (photo.memo) { const captionH = 8 * scale; const gradient = ctx.createLinearGradient(0, y + cardH - captionH * 2, 0, y + cardH); gradient.addColorStop(0, 'rgba(0,0,0,0)'); gradient.addColorStop(1, 'rgba(0,0,0,.72)'); ctx.fillStyle = gradient; ctx.fillRect(x, y + cardH - captionH * 2, cardW, captionH * 2); ctx.fillStyle = '#fff'; ctx.font = `${3.1 * scale}px sans-serif`; ctx.fillText(photo.memo.slice(0, 44), x + 3 * scale, y + cardH - 3 * scale); }
       }
     }
     return canvas;
@@ -301,7 +317,9 @@
   }
 
   function buildMail() {
-    return `【見積もり依頼】${state.siteName.trim()}\n\nお世話になっております。\n下記現場の見積もりをお願いいたします。\n\n現場名：${state.siteName.trim()}\n住所：${state.address.trim()}\n希望曜日：${state.weekday.trim()}\n\n作業内容：\n${state.workMemo.trim()}\n\n現場写真は添付の画像をご確認ください（写真の番号と上記メモの番号が対応する場合はここに記載）。\n\nよろしくお願いいたします。`;
+    const comments = state.photos.map((photo, i) => photo.memo.trim() ? `写真${i + 1}：${photo.memo.trim().replace(/\n/g, ' ')}` : '').filter(Boolean);
+    const commentBlock = comments.length ? `\n\n写真のコメント：\n${comments.join('\n')}` : '';
+    return `【見積もり依頼】${state.siteName.trim()}\n\nお世話になっております。\n下記現場の見積もりをお願いいたします。\n\n現場名：${state.siteName.trim()}\n住所：${state.address.trim()}\n希望曜日：${state.weekday.trim()}\n\n作業内容：\n${state.workMemo.trim()}${commentBlock}\n\n現場写真は添付の画像をご確認ください（写真の番号は上記コメントの番号と対応しています）。\n\nよろしくお願いいたします。`;
   }
 
   async function copyMail() {
